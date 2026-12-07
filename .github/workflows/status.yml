@@ -1,0 +1,86 @@
+# DexCode's status page: every five minutes, as GitHub schedules it, probe DexCode's public addresses and publish
+# the page with what was found to the gh-pages branch, which GitHub Pages serves. status/README.md says what it
+# checks and how it is published.
+#
+# No secret, and no token but this run's own, with permission to write this repository's contents and nothing else:
+# it reads the gh-pages branch and writes it. The probes ask only addresses that answer anyone, and are given no
+# token. The branch is one commit, replaced each run, so the repository does not grow by a commit every five
+# minutes; the history is in history.json, which keeps 30 days.
+name: Status
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One run at a time, each after the last: a run builds on what the one before published.
+concurrency:
+  group: status
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # setup-node takes the run's token by default, to read Node's list of versions from GitHub: it is given none.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          token: ""
+
+      - name: Read what the page shows now
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PAGES: ${{ runner.temp }}/pages
+        run: |
+          set -Eeuo pipefail
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          git init -q "$PAGES"
+          # The first run makes the branch. Any other failure to read it stops this run, so that a run that could not
+          # read the history never publishes an empty one in its place.
+          found=0
+          git -C "$PAGES" -c http.extraheader="$auth" ls-remote --exit-code --heads "$remote" gh-pages > /dev/null || found=$?
+          if [[ "$found" == 2 ]]; then
+            echo 'There is no gh-pages branch yet: this run makes it.'
+            exit 0
+          fi
+          [[ "$found" == 0 ]] || exit "$found"
+          git -C "$PAGES" -c http.extraheader="$auth" fetch -q --depth=1 "$remote" gh-pages
+          git -C "$PAGES" checkout -q FETCH_HEAD
+
+      - name: Probe DexCode
+        env:
+          PAGES: ${{ runner.temp }}/pages
+        run: node status/probe.mjs --dir "$PAGES"
+
+      - name: Publish the page and the results to the gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PAGES: ${{ runner.temp }}/pages
+        run: |
+          set -Eeuo pipefail
+          # The page's own files, a CNAME among them where one is kept there, over what the branch had. Anything else
+          # the branch had stays, the CNAME file GitHub writes for a custom domain among it.
+          cp status/site/* "$PAGES/"
+          touch "$PAGES/.nojekyll"
+          cd "$PAGES"
+          # The commit the read step fetched and checked out here, or nothing on the first run, when there was no branch.
+          fetched="$(git rev-parse -q --verify HEAD || true)"
+          git add -A
+          tree="$(git write-tree)"
+          commit="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -m "Status at $(date -u +%Y-%m-%dT%H:%MZ)")"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          # Replaced only if the branch is still the commit read above, or still not there on the first run: a commit made
+          # to it meanwhile (the CNAME file GitHub writes when a custom domain is set) is never lost. This run then fails,
+          # publishing nothing, and the next one builds on that commit.
+          git -c http.extraheader="$auth" push -q --force-with-lease="refs/heads/gh-pages:$fetched" \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$commit:refs/heads/gh-pages"
