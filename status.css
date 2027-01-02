@@ -1,0 +1,221 @@
+/*
+ * DexCode's status page. The colours are DexCode's design tokens written out (DexCode's src/app/tokens.css: paper,
+ * raised, line, ink, muted, accent and the four marks), in light and in dark, and DexCode's unit tests hold each to
+ * its token there. The page loads nothing from anywhere else: no typeface, no script and no stylesheet but its own.
+ */
+:root {
+  color-scheme: light;
+  --paper: #f7f7f5;
+  --raised: #ffffff;
+  --line: #c9c8c0;
+  --ink: #242421;
+  --muted: #52616d;
+  --accent: #236c65;
+  --mark-bad: #a34132;
+  --mark-bad-soft: #d9958a;
+  --mark-good: #2f7a57;
+  --mark-none: #c9c8c0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #25364b;
+    --raised: #2d4056;
+    --line: #4b5b6b;
+    --ink: #f6f3ec;
+    --muted: #bbc7cf;
+    --accent: #9dd9cd;
+    --mark-bad: #e8796b;
+    --mark-bad-soft: #9a4a42;
+    --mark-good: #4db387;
+    --mark-none: #4b5b6b;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 3rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2 {
+  font-family: "Bitstream Charter", Charter, Georgia, serif;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.25;
+  margin: 0 0 0.75rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.name {
+  margin: 0 0 1rem;
+  font-weight: 700;
+}
+
+.summary {
+  font-size: 1.25rem;
+  margin: 0 0 0.25rem;
+}
+
+.checked,
+.hint,
+.note,
+.since,
+footer {
+  color: var(--muted);
+}
+
+.checked.stale {
+  color: var(--mark-bad);
+  font-weight: 600;
+}
+
+.hint,
+.since,
+footer {
+  font-size: 0.875rem;
+}
+
+.probes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.probe {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.probe-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.state::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+  background: var(--mark-none);
+}
+
+.state-up::before,
+.day.day-up {
+  background: var(--mark-good);
+}
+
+.state-degraded::before,
+.day.day-degraded {
+  background: var(--mark-bad-soft);
+}
+
+.state-down::before,
+.day.day-down {
+  background: var(--mark-bad);
+}
+
+.note,
+.since {
+  margin: 0.25rem 0 0;
+}
+
+.row {
+  margin-bottom: 1rem;
+}
+
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A day's mark is grey with no check that said. Its state's colour is set by .day.day-up and the rest, which outweigh this. */
+.day {
+  position: relative;
+  height: 1.75rem;
+  border-radius: 2px;
+  background: var(--mark-none);
+}
+
+/* The key to the marks, for a reader who sees them: each mark says its own state to a screen reader. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.legend .day {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  vertical-align: -0.1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+footer {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.noscript {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}

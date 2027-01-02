@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>DexCode status</title>
+    <meta name="description" content="Whether DexCode's sign-in, API and GitHub sync are working, checked every few minutes from outside DexCode.">
+    <link rel="stylesheet" href="status.css">
+    <script src="status.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="name"><a href="https://dexcode.ai/">DexCode</a></p>
+        <h1>Status</h1>
+        <p id="summary" class="summary" role="status">Reading the latest checks.</p>
+        <p id="checked" class="checked"></p>
+      </header>
+
+      <section aria-labelledby="now-title">
+        <h2 id="now-title">Now</h2>
+        <ul id="probes" class="probes"></ul>
+      </section>
+
+      <section aria-labelledby="days-title">
+        <h2 id="days-title">The last 30 days</h2>
+        <p class="hint">One mark a day, in UTC, oldest first. A day is marked by the worst a check found that day.</p>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="day day-up"></span>Working</li>
+          <li><span class="day day-degraded"></span>Degraded</li>
+          <li><span class="day day-down"></span>Down</li>
+          <li><span class="day"></span>No checks</li>
+        </ul>
+        <div id="history"></div>
+      </section>
+
+      <footer>
+        <p>
+          Checked about every five minutes from GitHub's servers, which run on nothing of DexCode's. GitHub runs the
+          checks late, or skips one, when it is busy; the time of the last check is above.
+        </p>
+        <p>
+          Sign-in is checked by following the hand-off to GitHub, as a browser does, without signing in. The API is
+          checked by its health route, and GitHub sync by whether a delivery from GitHub has waited more than ten
+          minutes to be worked.
+        </p>
+      </footer>
+    </main>
+    <noscript><p class="noscript">This page reads the checks with JavaScript. They are in <a href="status.json">status.json</a> and <a href="history.json">history.json</a>.</p></noscript>
+  </body>
+</html>
